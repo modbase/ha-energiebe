@@ -1,6 +1,6 @@
 # Home Assistant — Energie.be Price Sensors
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
 
 This custom integration for [Home Assistant](https://www.home-assistant.io/) adds sensors that fetch the current energy prices from [Energie.be](https://energie.be).
 
@@ -61,18 +61,16 @@ When even that fails — on 2026-10-17 the wrong-page rate reached 100% for abou
 
 ## 📁 Installation
 
-### HACS
+### Marketplace
 
-This integration is not in the HACS default store, so add it as a [custom repository](https://www.hacs.xyz/docs/faq/custom_repositories/):
+This integration is not in the Marketplace's default list, so add it from its GitHub link (Home Assistant 2026.11 or newer):
 
-[![Open your Home Assistant instance and open this repository inside HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=modbase&repository=ha-energiebe&category=integration)
-
-1. HACS → ⋮ → **Custom repositories**
-2. Repository: `https://github.com/modbase/ha-energiebe`, category: **Integration**
-3. Download **Energie.be**, then restart Home Assistant
+1. **Settings** → **Marketplace** → **Add from link**
+2. GitHub link: `https://github.com/modbase/ha-energiebe`, then **Add** (if asked for a type, pick **Integration**; the Marketplace asks you to connect GitHub the first time)
+3. Open **Energie.be** and select **Install**; you land straight in the setup flow
 
 > [!NOTE]
-> If you already have another `energiebe` integration installed through HACS, remove it first. Every copy installs to `config/custom_components/energiebe`, so only one can be present at a time.
+> If you already have another `energiebe` integration installed, remove it first. Every copy installs to `config/custom_components/energiebe`, so only one can be present at a time.
 
 ### Manual
 
