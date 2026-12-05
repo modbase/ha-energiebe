@@ -16,7 +16,8 @@ import html
 import logging
 import re
 from dataclasses import dataclass
-from urllib.parse import urlparse
+from datetime import date
+from urllib.parse import unquote, urlparse
 
 import aiohttp
 
@@ -58,23 +59,44 @@ def _recency(href: str) -> tuple[int, str]:
     the one to trust: the 2026 network tariff list is published under /2025-11/,
     in the same folder as a 2024 list. The biggest number in the path tracks what
     the document is about rather than when someone uploaded it. The query string
-    is excluded because the links carry an opaque ?VersionId= full of digits.
+    is excluded because the links carry an opaque ?VersionId= full of digits, and
+    the path is decoded first so "%202027" reads as the year 2027, not 202027.
     """
-    path = href.split("?", 1)[0]
+    path = unquote(html.unescape(href).split("?", 1)[0])
     numbers = [int(match.group()) for match in _NUMBER.finditer(path)]
     return (max(numbers) if numbers else 0, path)
 
 
-def find_asset_url(page: str, pattern: re.Pattern[str]) -> str:
+def _is_future(href: str, today: date) -> bool:
+    """Tell whether a candidate is about a period that has not started yet.
+
+    The number ``_recency`` ranks on names what the document covers: a tariff
+    year (2027) or a V-test month (202611). VREG publishes next year's network
+    tariffs in November, weeks before they apply, so the biggest number alone
+    would switch to them too early.
+    """
+    number = _recency(href)[0]
+    if 1900 <= number <= 2999:
+        return number > today.year
+    if 190001 <= number <= 299912:
+        return divmod(number, 100) > (today.year, today.month)
+    return False
+
+
+def find_asset_url(page: str, pattern: re.Pattern[str], today: date | None = None) -> str:
     """Return the newest matching .xlsx link on a VREG page.
 
-    The link is returned as the page gives it, query string included: it pins the
-    exact stored version VREG currently publishes, which is the document we want
-    to be reading.
+    With ``today``, links about a period after it are passed over, unless they
+    are all there is. The link is returned as the page gives it, query string
+    included: it pins the exact stored version VREG currently publishes, which
+    is the document we want to be reading.
     """
     matches = [href for href in _HREF.findall(page) if pattern.search(href)]
     if not matches:
         raise VregError(f"No .xlsx link matching {pattern.pattern!r} on the page")
+    if today is not None:
+        current = [href for href in matches if not _is_future(href, today)]
+        matches = current or matches
     return html.unescape(max(matches, key=_recency))
 
 
@@ -103,10 +125,11 @@ async def async_load_asset(
     page_url: str,
     pattern: re.Pattern[str],
     cached: Asset | None = None,
+    today: date | None = None,
 ) -> Asset:
-    """Return the current workbook, reusing ``cached`` when it is unchanged."""
+    """Return the workbook in force on ``today``, reusing ``cached`` when unchanged."""
     _, body, _ = await _async_get(session, page_url)
-    url = find_asset_url(body.decode(errors="replace"), pattern)
+    url = find_asset_url(body.decode(errors="replace"), pattern, today)
 
     headers: dict[str, str] = {}
     if cached is not None and cached.url == url:

@@ -114,14 +114,20 @@ async def _async_tariff_choices(
     products: list[SelectOptionDict] = []
     try:
         network = await async_load_asset(
-            session, page_url=VREG_NETWORK_PAGE, pattern=NETWORK_PATTERN
+            session,
+            page_url=VREG_NETWORK_PAGE,
+            pattern=NETWORK_PATTERN,
+            today=dt_util.now().date(),
         )
         operators = [
             SelectOptionDict(value=name, label=name)
             for name in network_operators(network.sheets)
         ]
         vtest = await async_load_asset(
-            session, page_url=VREG_VTEST_PAGE, pattern=VTEST_PATTERN
+            session,
+            page_url=VREG_VTEST_PAGE,
+            pattern=VTEST_PATTERN,
+            today=dt_util.now().date(),
         )
         products = [
             SelectOptionDict(value=name, label=name)

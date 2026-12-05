@@ -351,12 +351,14 @@ class EnergieBeCoordinator(DataUpdateCoordinator[EnergieBeData]):
                 page_url=VREG_VTEST_PAGE,
                 pattern=VTEST_PATTERN,
                 cached=self._vtest,
+                today=dt_util.now().date(),
             )
             self._network = await async_load_asset(
                 self._session,
                 page_url=VREG_NETWORK_PAGE,
                 pattern=NETWORK_PATTERN,
                 cached=self._network,
+                today=dt_util.now().date(),
             )
             options = self.config_entry.options
             self._tariffs = build(

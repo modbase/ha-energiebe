@@ -2,6 +2,7 @@
 
 import asyncio
 import unittest
+from datetime import date
 
 from loader import fixture, load
 
@@ -77,6 +78,35 @@ class TestDiscovery(unittest.TestCase):
             '%20elektriciteit%202024.xlsx?VersionId=zzz">superseded</a>'
         )
         self.assertIn("2026.xlsx", vreg.find_asset_url(html, vreg.NETWORK_PATTERN))
+
+    def test_next_years_list_does_not_win_before_that_year_starts(self) -> None:
+        # VREG publishes next year's list in November; until 1 January the
+        # current year's list is the one in force.
+        html = (
+            '<a href="https://assets.x/2025-11/Distributienettarieven'
+            '%20elektriciteit%202026.xlsx?VersionId=aaa">current</a>'
+            '<a href="https://assets.x/2026-11/Distributienettarieven'
+            '%20elektriciteit%202027.xlsx?VersionId=bbb">next</a>'
+        )
+        pick = vreg.find_asset_url
+        self.assertIn("2026.xlsx", pick(html, vreg.NETWORK_PATTERN, today=date(2026, 12, 5)))
+        self.assertIn("2027.xlsx", pick(html, vreg.NETWORK_PATTERN, today=date(2027, 1, 1)))
+
+    def test_a_future_month_does_not_win(self) -> None:
+        html = (
+            '<a href="https://assets.x/2026-10/202610-v-test-data-exclbtw.xlsx">now</a>'
+            '<a href="https://assets.x/2026-11/202611-v-test-data-exclbtw.xlsx">next</a>'
+        )
+        url = vreg.find_asset_url(html, vreg.VTEST_PATTERN, today=date(2026, 10, 31))
+        self.assertIn("202610", url)
+
+    def test_only_future_files_still_returns_one(self) -> None:
+        html = (
+            '<a href="https://assets.x/2026-11/Distributienettarieven'
+            '%20elektriciteit%202027.xlsx">next</a>'
+        )
+        url = vreg.find_asset_url(html, vreg.NETWORK_PATTERN, today=date(2026, 12, 5))
+        self.assertIn("2027.xlsx", url)
 
     def test_the_newest_match_wins(self) -> None:
         html = (
